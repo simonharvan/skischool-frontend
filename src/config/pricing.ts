@@ -1,24 +1,27 @@
-/** Prices of a lesson by number of persons and duration in hours. */
+/**
+ * Prices of a lesson by number of persons and duration in hours. 1 and 2 persons must match the public
+ * price list (skischool-web, src/data/pricing.js); it has no price for 3 persons.
+ */
 export const priceList: Record<string, Record<string, number>> = {
   person_1: {
-    hours_1: 30,
-    hours_1_5: 43,
-    hours_2: 56,
-    hours_3: 81,
-    hours_4: 108,
-    hours_5: 135,
-    hours_6: 156,
-    hours_7: 182,
+    hours_1: 35,
+    hours_1_5: 50,
+    hours_2: 65,
+    hours_3: 90,
+    hours_4: 120,
+    hours_5: 150,
+    hours_6: 180,
+    hours_7: 200,
   },
   person_2: {
-    hours_1: 45,
-    hours_1_5: 58,
-    hours_2: 71,
-    hours_3: 96,
-    hours_4: 123,
-    hours_5: 150,
-    hours_6: 171,
-    hours_7: 197,
+    hours_1: 50,
+    hours_1_5: 60,
+    hours_2: 75,
+    hours_3: 100,
+    hours_4: 130,
+    hours_5: 155,
+    hours_6: 180,
+    hours_7: 200,
   },
   person_3: {
     hours_1: 55,
@@ -32,7 +35,8 @@ export const priceList: Record<string, Record<string, number>> = {
   },
 }
 
-export const pricePerHour = 30
+/** Hourly rate for durations that are not in the price list. */
+export const pricePerHour: Record<string, number> = { person_1: 35, person_2: 35, person_3: 30 }
 
 /** What an instructor earns per taught hour (€). */
 export const instructorPayoutPerHour = 10
@@ -45,5 +49,5 @@ export const durationToPrice = (hours: number, persons: number): number => {
   const row = priceList[`person_${column}`]
   const exact = row[`hours_${hours}`.replace('.', '_')]
   if (exact) return exact
-  return Math.round(hours * pricePerHour * 100) / 100
+  return Math.round(hours * pricePerHour[`person_${column}`] * 100) / 100
 }

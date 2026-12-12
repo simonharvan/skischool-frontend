@@ -56,5 +56,6 @@ export const quote = (payload: {
   adults: number
   children: number
   extra_bed: boolean
+  night_price?: number | null
   booking_id?: number
 }) => http.post<AccQuote>('/quote', payload, { silent: true })

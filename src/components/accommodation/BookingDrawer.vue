@@ -53,6 +53,7 @@ const blank = () => ({
   adults: 2,
   children: 0,
   extra_bed: false,
+  night_price: null as number | null,
   source: 'phone' as BookingSource,
   status: 'confirmed' as 'pending' | 'confirmed',
   guestKey: null as number | string | null,
@@ -112,7 +113,7 @@ const quote = ref<AccQuote | null>(null)
 let quoteSeq = 0
 let quoteTimer: ReturnType<typeof setTimeout> | undefined
 watch(
-  () => [form.unit_id, checkInAt.value, checkOutAt.value, form.adults, form.children, form.extra_bed],
+  () => [form.unit_id, checkInAt.value, checkOutAt.value, form.adults, form.children, form.extra_bed, form.night_price],
   () => {
     clearTimeout(quoteTimer)
     if (!visible.value || !form.unit_id || !checkInAt.value || !checkOutAt.value || checkOutAt.value <= checkInAt.value) {
@@ -129,6 +130,7 @@ watch(
           adults: form.adults,
           children: form.children,
           extra_bed: form.extra_bed,
+          night_price: form.night_price,
           booking_id: booking.value?.id,
         })
         if (mine === quoteSeq) quote.value = q
@@ -169,13 +171,19 @@ const stayEdited = computed(() => {
   )
 })
 
+/** saving applies the quote: the manual night price was changed, or is set and the stay was edited */
+const priceUnsaved = computed(() => {
+  if (!booking.value) return false
+  return (booking.value.night_price ?? null) !== form.night_price || (form.night_price !== null && stayEdited.value)
+})
+
 const adjustmentsTotal = computed(() =>
   isNew.value
     ? draftAdjustments.value.reduce((s, a) => s + a.amount, 0)
     : (booking.value?.adjustments ?? []).reduce((s, a) => s + a.amount, 0),
 )
-const calculated = computed(() => (isNew.value || stayEdited.value ? (quote.value?.total ?? 0) : booking.value!.price_calculated))
-const total = computed(() => (isNew.value ? calculated.value + adjustmentsTotal.value : booking.value!.price_total))
+const calculated = computed(() => (isNew.value || stayEdited.value || priceUnsaved.value ? (quote.value?.total ?? 0) : booking.value!.price_calculated))
+const total = computed(() => (isNew.value || priceUnsaved.value ? calculated.value + adjustmentsTotal.value : booking.value!.price_total))
 const paid = computed(() => booking.value?.paid ?? 0)
 const balance = computed(() => Math.round((total.value - paid.value) * 100) / 100)
 
@@ -200,6 +208,7 @@ function applyBooking(b: AccBooking, cq?: AccCurrentQuote) {
     adults: b.adults,
     children: b.children,
     extra_bed: b.extra_bed,
+    night_price: b.night_price ?? null,
     source: b.source,
     guestKey: b.guest_id,
     deposit_amount: b.deposit_amount,
@@ -261,6 +270,7 @@ function nudgeQuote() {
         adults: form.adults,
         children: form.children,
         extra_bed: form.extra_bed,
+        night_price: form.night_price,
         booking_id: booking.value?.id,
       })
       if (mine === quoteSeq) quote.value = q
@@ -303,6 +313,7 @@ function payload(): AccBookingPayload {
     adults: form.adults,
     children: form.children,
     extra_bed: form.extra_bed,
+    night_price: form.night_price,
     source: form.source,
     deposit_amount: form.deposit_amount || 0,
     note: form.note || null,
@@ -584,6 +595,22 @@ defineExpose({ openNew, openExisting })
       <!-- price -->
       <el-divider content-position="left">{{ t('acc.price') }}</el-divider>
       <div class="price-box" data-test="price">
+        <el-form-item :label="t('acc.nightPrice')">
+          <div class="flex w-full items-center gap-3">
+            <el-input-number
+              v-model="form.night_price"
+              :min="0"
+              :max="99999"
+              :precision="2"
+              :step="10"
+              :value-on-clear="null"
+              :placeholder="t('acc.nightPriceAuto')"
+              controls-position="right"
+              data-test="night-price"
+            />
+            <el-button v-if="editable && form.night_price !== null" size="small" data-test="night-price-reset" @click="form.night_price = null">{{ t('acc.nightPriceReset') }}</el-button>
+          </div>
+        </el-form-item>
         <template v-if="quote">
           <div v-for="(l, i) in quoteLines" :key="i" class="flex justify-between">
             <span>{{ l.n }} × {{ euro(l.rate) }}<span v-if="l.label" class="text-gray-400"> ({{ l.label }})</span></span>
@@ -598,7 +625,7 @@ defineExpose({ openNew, openExisting })
         </div>
 
         <el-alert
-          v-if="!isNew && !stayEdited && currentQuote?.differs"
+          v-if="!isNew && !stayEdited && !priceUnsaved && currentQuote?.differs"
           type="warning"
           :closable="false"
           class="my-2"
@@ -609,7 +636,7 @@ defineExpose({ openNew, openExisting })
             <el-button size="small" @click="usePrice(false)">{{ t('acc.keepOldPrice') }}</el-button>
           </div>
         </el-alert>
-        <div v-if="!isNew && stayEdited && quote && Math.abs(quote.total - booking!.price_calculated) > 0.004" class="text-sm text-amber-600">
+        <div v-if="!isNew && stayEdited && !priceUnsaved && quote && Math.abs(quote.total - booking!.price_calculated) > 0.004" class="text-sm text-amber-600">
           {{ t('acc.newPrice', { new: euro(quote.total), old: euro(booking!.price_calculated) }) }}
         </div>
 
@@ -625,7 +652,8 @@ defineExpose({ openNew, openExisting })
             <span>{{ euro(a.amount) }} <el-link v-if="editable" type="danger" :underline="false" @click="removeAdjustment(a.id)">✕</el-link></span>
           </div>
         </template>
-        <el-button v-if="editable" size="small" class="my-2" @click="openAdjustment">+ {{ t('acc.addAdjustment') }}</el-button>
+        <div v-if="priceUnsaved" class="text-sm text-amber-600" data-test="price-unsaved">{{ t('acc.nightPriceUnsaved') }}</div>
+        <el-button v-if="editable" size="small" class="my-2" :disabled="priceUnsaved" @click="openAdjustment">+ {{ t('acc.addAdjustment') }}</el-button>
 
         <div class="flex justify-between border-t pt-2 text-base font-semibold" data-test="total">
           <span>{{ t('acc.total') }}</span><span>{{ euro(total) }}</span>
@@ -640,7 +668,7 @@ defineExpose({ openNew, openExisting })
             <span>{{ balance < 0 ? t('acc.refund') : t('acc.balance') }}</span>
             <span :class="balance > 0 ? 'text-red-600' : balance < 0 ? 'text-amber-600' : 'text-green-600'">{{ euro(Math.abs(balance)) }}</span>
           </div>
-          <el-button size="small" type="primary" class="mt-2" @click="openPayment">+ {{ t('acc.addPayment') }}</el-button>
+          <el-button size="small" type="primary" class="mt-2" :disabled="priceUnsaved" @click="openPayment">+ {{ t('acc.addPayment') }}</el-button>
         </template>
         <el-form-item :label="t('acc.deposit')" class="mt-3">
           <el-input-number v-model="form.deposit_amount" :min="0" :precision="2" :step="10" controls-position="right" />

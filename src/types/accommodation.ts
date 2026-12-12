@@ -81,6 +81,8 @@ export interface AccBooking {
   adults: number
   children: number
   extra_bed: boolean
+  /** manual price per night; null = priced by the rates */
+  night_price: number | null
   price_calculated: number
   price_breakdown: AccBreakdownLine[] | null
   price_total: number
@@ -134,6 +136,7 @@ export interface AccBookingPayload {
   adults: number
   children: number
   extra_bed: boolean
+  night_price: number | null
   source: BookingSource
   status?: 'pending' | 'confirmed'
   deposit_amount: number
