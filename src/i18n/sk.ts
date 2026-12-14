@@ -56,6 +56,8 @@ const sk = {
     failed: 'Nesprávny email alebo heslo',
   },
   messages: {
+    newVersion: 'Je dostupná nová verzia aplikácie.',
+    newVersionReload: 'Kliknite sem a načítajte ju.',
     successCreate: 'Úspešne vytvorené',
     successUpdate: 'Úspešne aktualizované',
     successDelete: 'Úspešne vymazané',

@@ -61,6 +61,8 @@ const en: Messages = {
     failed: 'Wrong email or password',
   },
   messages: {
+    newVersion: 'A new version of the app is available.',
+    newVersionReload: 'Click here to load it.',
     successCreate: 'Created successfully',
     successUpdate: 'Updated successfully',
     successDelete: 'Deleted successfully',
