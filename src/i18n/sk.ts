@@ -92,6 +92,7 @@ const sk = {
     areYouSure: 'Si si istý, že chceš vymazať?',
     timeOff: 'Voľno',
     timeOffHint: 'Inštruktor je zablokovaný, hodina sa nezapočíta do štatistík.',
+    paidPriceHint: 'Hodina je zaplatená. Cena je suma, ktorú klient zaplatil, a pri zmene času sa sama neprepočíta.',
     instructorRequired: 'Vyberte inštruktora',
     clientRequired: 'Vyberte alebo vytvorte klienta',
     endAfterStart: 'Koniec musí byť po začiatku',

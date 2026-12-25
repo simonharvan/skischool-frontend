@@ -26,5 +26,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
+    // element-plus imports its .css files, which only Vite can load
+    server: { deps: { inline: ['element-plus'] } },
   },
 })
