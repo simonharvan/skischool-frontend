@@ -97,6 +97,7 @@ const en: Messages = {
     areYouSure: 'Are you sure you want to delete this?',
     timeOff: 'Time off',
     timeOffHint: 'The instructor is blocked; the lesson is not counted in statistics.',
+    paidPriceHint: 'This lesson is paid. The price is what the client paid and does not change by itself when you change the time.',
     instructorRequired: 'Select an instructor',
     clientRequired: 'Select or create a client',
     endAfterStart: 'End must be after the start',

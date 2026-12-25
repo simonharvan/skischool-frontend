@@ -259,9 +259,10 @@ defineExpose({ open })
     size="min(460px, 100vw)"
     append-to-body
   >
-    <el-form ref="formRef" :model="form" :rules="rules" label-position="top" :disabled="isPaid && !isNew">
+    <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
       <el-form-item :label="t('lessons.timeOff')">
-        <el-switch v-model="form.is_time_off" />
+        <!-- time off has no client and no price, so it would erase what was paid -->
+        <el-switch v-model="form.is_time_off" :disabled="isPaid && !form.wasTimeOff" />
         <span v-if="form.is_time_off" class="ml-3 text-xs text-gray-500">{{ t('lessons.timeOffHint') }}</span>
       </el-form-item>
 
@@ -302,6 +303,7 @@ defineExpose({ open })
             <el-input-number v-model="form.price" :min="0" :precision="2" class="w-full" controls-position="right" />
           </el-form-item>
         </div>
+        <p v-if="isPaid" class="-mt-2 mb-4 text-xs text-gray-500" data-test="paid-hint">{{ t('lessons.paidPriceHint') }}</p>
 
         <el-form-item :label="t('lessons.name')">
           <el-input v-model="form.name" clearable />
@@ -372,7 +374,7 @@ defineExpose({ open })
             </template>
           </el-popconfirm>
           <el-button class="flex-1" @click="visible = false">{{ t('cancel') }}</el-button>
-          <el-button class="flex-1" type="primary" :loading="saving" :disabled="isPaid && !isNew" @click="save">
+          <el-button class="flex-1" type="primary" :loading="saving" @click="save">
             {{ saving ? t('saving') : t('save') }}
           </el-button>
         </div>
